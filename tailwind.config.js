@@ -1,3 +1,5 @@
+
+
 const config = {
   darkMode: 'class', // ✅ Enable dark mode using class strategy
 
@@ -54,4 +56,3 @@ const config = {
   }
 }
 
-export default config

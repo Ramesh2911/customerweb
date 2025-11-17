@@ -5,7 +5,7 @@ import React from 'react'
 import { Box, Typography, Divider } from '@mui/material'
 
 import ProfileManager from '@/components/profile/ProfileManager'
-import AddressManager from '@/components/address/AddressManager'
+import AddressManager from '@/components/address/AddressManagerUser'
 
 const ProfileView = ({ userData, homeAddress, allAddresses = [], addressTypes = [], onRefreshAddresses }) => {
   const handleProfileUpdate = updatedData => {

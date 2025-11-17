@@ -562,10 +562,10 @@ export default function CheckoutPage({ storeData, onCartUpdate }) {
                           <Typography color='text.secondary'>Subtotal</Typography>
                           <Typography>{money(sub)}</Typography>
                         </Box>
-                        <Box className='flex justify-between py-1'>
+                        {/* <Box className='flex justify-between py-1'>
                           <Typography color='text.secondary'>Delivery</Typography>
                           <Typography>{delivery === 0 ? 'Free' : money(delivery)}</Typography>
-                        </Box>
+                        </Box> */}
                         <Divider className='my-2' />
                         <Box className='flex justify-between py-1 font-semibold'>
                           <Typography>Total</Typography>

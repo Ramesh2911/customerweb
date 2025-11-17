@@ -5,6 +5,9 @@ import React from 'react'
 import { Card, CardContent, CardMedia, Typography, Button } from '@mui/material'
 import { styled } from '@mui/material/styles'
 
+import ProductRating from '@/components/rating/ProductRating'
+import { ProductRatingDisplay } from '@/hooks/useProductRating'
+
 // Tailwind + MUI styled wrapper
 const StyledCard = styled(Card)(() => ({
   borderRadius: '1rem',
@@ -29,8 +32,33 @@ const ProductCard = ({ product, onAddToCart }) => {
         <Typography variant='body2' color='text.secondary' className='mt-1'>
           {product.category}
         </Typography>
+
+        {/* Product Rating - Option 1: Full ProductRating component (current) */}
+        <div className='mt-2'>
+          <ProductRating
+            productId={product.id}
+            productName={product.title}
+            compact={true}
+            allowRating={false}
+            showIndividualRatings={false}
+          />
+        </div>
+
+        {/* Product Rating - Option 2: Simple lightweight rating display (new) */}
+        {/* Uncomment below and comment above if you want faster loading */}
+        {/* 
+        <div className='mt-2'>
+          <ProductRatingDisplay
+            productId={product.id}
+            showCount={true}
+            size="small"
+            className="text-sm"
+          />
+        </div>
+        */}
+
         <Typography variant='h6' color='primary' className='mt-2'>
-          ₹{product.price}
+          €{product.price}
         </Typography>
 
         {/* Add to Cart */}

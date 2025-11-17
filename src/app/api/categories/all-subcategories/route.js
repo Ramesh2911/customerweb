@@ -17,7 +17,7 @@ export async function GET() {
         FROM hr_category
         WHERE is_active = 1
         AND parent_id = 0
-      )
+      ) AND hc.is_active = 1
       GROUP BY hc.cid;`
     )
 

@@ -183,6 +183,7 @@ const CartControllerPage = () => {
           <CartView storeData={cartStores} onCartUpdate={handleCartUpdate} />
         ) : (
           <Box className='flex flex-col justify-center items-center min-h-[400px] text-center'>
+            <i className='ri-shopping-cart-2-line text-deligo-600' style={{ fontSize: 80 }} />
             <Typography variant='h5' color='text.secondary' className='mb-4'>
               Your cart is empty
             </Typography>

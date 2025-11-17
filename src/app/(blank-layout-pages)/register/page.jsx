@@ -1,14 +1,15 @@
 // Component Imports
 import Register from '@views/Register'
 
-// Server Action Imports
-import { getServerMode } from '@core/utils/serverHelpers'
+// Auth Hook Import
+import { AuthGuard } from '@/hooks/useAuthRedirect'
 
 const RegisterPage = () => {
-  // Vars
-  const mode = getServerMode()
-
-  return <Register mode={mode} />
+  return (
+    <AuthGuard>
+      <Register />
+    </AuthGuard>
+  )
 }
 
 export default RegisterPage

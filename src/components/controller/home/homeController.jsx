@@ -116,7 +116,7 @@ const HomePageController = () => {
                   title: item.company_name || item.shop_name || 'Not available',
                   image: item.shop_banner || `/shop/grocery${(index % 6) + 1}.jpg`,
                   rating: item.rating || 0,
-                  reviews: item.total_reviews || 0,
+                  reviews: item.rating_user || 0,
                   latitude: item.latitude || 0,
                   longitude: item.longitude || 0,
                   distance: distanceText,
@@ -129,7 +129,7 @@ const HomePageController = () => {
               .slice(0, 8) // Take only top 8 nearest
           : []
 
-        console.log('Mapped Shop Data:', groceryRes.data.data)
+        //console.log('Mapped Shop Data:', groceryRes.data.data)
 
         // Map grocery data to expected structure for CardTwo
         const mappedGroceryData = Array.isArray(groceryRes.data?.data)
@@ -158,7 +158,7 @@ const HomePageController = () => {
                   title: item.company_name || item.shop_name || 'Not available',
                   image: item.shop_banner || `/shop/grocery${(index % 6) + 1}.jpg`,
                   rating: item.rating || 0,
-                  reviews: item.total_reviews || 0,
+                  reviews: item.rating_user || 0,
                   latitude: item.latitude || 0,
                   longitude: item.longitude || 0,
                   distance: distanceText,

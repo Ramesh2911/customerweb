@@ -4,7 +4,7 @@ import { Box, Typography, Button, Card, CardContent, CardMedia, Grid } from '@mu
 
 export default function StoreProducts({ storeName, rating, reviewCount, distance, deliveryInfo, products }) {
   return (
-    <Box sx={{ p: 3, fontFamily: 'sans-serif' }}>
+    <Box sx={{ p: 3 }}>
       {/* Store Header */}
       <Box sx={{ mb: 3 }}>
         <Typography variant='h6' fontWeight='bold'>

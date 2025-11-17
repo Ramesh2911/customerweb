@@ -20,49 +20,76 @@ const ProfileController = () => {
   const [allAddresses, setAllAddresses] = useState([]) // Store all user addresses
   const [addressTypes, setAddressTypes] = useState([]) // Store address types
 
-  // Optional: loading state
+  // Loading states
   const [loading, setLoading] = useState(false)
+  const [initializing, setInitializing] = useState(true) // Add initialization loading state
 
   useEffect(() => {
-    const loadUserData = () => {
-      const tokenData = localStorage.getItem('tokenData')
+    const loadUserData = async () => {
+      try {
+        setInitializing(true)
 
-      if (tokenData) {
-        const tokenObj = JSON.parse(tokenData)
+        // Log current token status (only in browser)
+        if (typeof window !== 'undefined') {
+          console.log('🔍 ProfileController: Loading user data...')
 
-        setToken(tokenObj)
+          // Dynamically import tokenMonitor to avoid SSR issues
+          const { default: tokenMonitor } = await import('@/utils/tokenMonitor')
 
-        // Check if user is logged in
-        if (tokenObj.userLoggedIn) {
-          setIsLoggedIn(true)
+          tokenMonitor.logCurrentStatus()
+        }
 
-          // Map user fields from token
-          const userDataObj = {
-            userID: tokenObj.userID,
-            userEmail: tokenObj.userEmail,
-            userMobile: tokenObj.userMobile,
-            userFullname: tokenObj.userFullname,
-            userFirstName: tokenObj.userFirstName,
-            userLastName: tokenObj.userLastName,
-            userPrefix: tokenObj.userPrefix,
-            userLatitude: tokenObj.userLatitude,
-            userLongitude: tokenObj.userLongitude,
-            userProfilePicture: tokenObj.userProfilePicture,
-            userLoggedIn: tokenObj.userLoggedIn
+        // Small delay to ensure localStorage is ready
+        await new Promise(resolve => setTimeout(resolve, 100))
+
+        const tokenData = localStorage.getItem('tokenData')
+
+        console.log('🔍 ProfileController: Retrieved tokenData from localStorage:', tokenData ? 'exists' : 'null')
+
+        if (tokenData) {
+          const tokenObj = JSON.parse(tokenData)
+
+          setToken(tokenObj)
+
+          // Check if user is logged in
+          if (tokenObj.userLoggedIn) {
+            setIsLoggedIn(true)
+
+            // Map user fields from token
+            const userDataObj = {
+              userID: tokenObj.userID,
+              userEmail: tokenObj.userEmail,
+              userMobile: tokenObj.userMobile,
+              userFullname: tokenObj.userFullname,
+              userFirstName: tokenObj.userFirstName,
+              userLastName: tokenObj.userLastName,
+              userPrefix: tokenObj.userPrefix,
+              userLatitude: tokenObj.userLatitude,
+              userLongitude: tokenObj.userLongitude,
+              userProfilePicture: tokenObj.userProfilePicture,
+              userLoggedIn: tokenObj.userLoggedIn
+            }
+
+            setUserData(userDataObj)
+            setUserId(tokenObj.userID || '')
+          } else {
+            setIsLoggedIn(false)
+            setUserData('')
+            setUserId('')
           }
-
-          setUserData(userDataObj)
-          setUserId(tokenObj.userID || '')
         } else {
+          setToken(null)
           setIsLoggedIn(false)
           setUserData('')
           setUserId('')
         }
-      } else {
-        setToken(null)
+      } catch (error) {
+        console.error('Error loading user data:', error)
         setIsLoggedIn(false)
         setUserData('')
         setUserId('')
+      } finally {
+        setInitializing(false)
       }
     }
 
@@ -70,9 +97,9 @@ const ProfileController = () => {
     loadUserData()
 
     // Listen for token updates
-    const handleTokenUpdate = () => {
+    const handleTokenUpdate = async () => {
       console.log('ProfileController: Token updated, refreshing user data...')
-      loadUserData()
+      await loadUserData()
     }
 
     window.addEventListener('tokenUpdated', handleTokenUpdate)
@@ -279,7 +306,8 @@ const ProfileController = () => {
     fetchAddressTypes()
   }, [userId, fetchAddressTypes])
 
-  if (loading) {
+  // Show loader while initializing or loading
+  if (initializing || loading) {
     return <Loader />
   }
 

@@ -169,7 +169,7 @@ const PromoPage = () => {
         </Box>
 
         {/* Login Button */}
-        {/* <DialogModal
+        <DialogModal
           triggerLabel='Log In for saved address / Sign Up'
           modalTitle=''
           saveButtonText=' '
@@ -189,7 +189,7 @@ const PromoPage = () => {
           }}
         >
           <LoginForm />
-        </DialogModal> */}
+        </DialogModal>
       </Container>
     </Box>
   )

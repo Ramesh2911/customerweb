@@ -26,7 +26,7 @@ import {
 } from '@mui/material'
 import Slider from 'react-slick'
 
-import FetchLocationForm from '@/components/fetchLocationForm'
+import FetchLocationForm from '@/components/fetchLocationFormGuest'
 
 // Custom arrow components for address slider
 function AddressNextArrow({ className, onClick }) {
@@ -127,6 +127,8 @@ const AddressManager = ({
     try {
       const tokenData = localStorage.getItem('tokenData')
 
+      console.log('Retrieved token data from localStorage for save address:', tokenData)
+
       if (!tokenData) {
         console.log('No token data found in localStorage')
 
@@ -138,6 +140,13 @@ const AddressManager = ({
       const parsedData = JSON.parse(tokenData)
 
       console.log('Parsed token data:', parsedData)
+
+      // Check if parsedData has the expected userID field
+      if (!parsedData.userID) {
+        console.error('Token data missing userID field:', parsedData)
+
+        return null
+      }
 
       return parsedData
     } catch (error) {
@@ -342,13 +351,17 @@ const AddressManager = ({
         // Try to refresh token data, but don't fail if it doesn't work
         try {
           await refreshTokenData()
-          window.location.reload()
         } catch (tokenError) {
           console.warn('Token refresh failed after address toggle:', tokenError)
         }
 
         // Force refresh addresses and UI
         await forceRefreshAddresses()
+
+        // Reload after everything is updated
+        setTimeout(() => {
+          window.location.reload()
+        }, 500)
       } else {
         showSnackbar('Failed to update address status', 'error')
       }
@@ -449,6 +462,7 @@ const AddressManager = ({
 
   // Save address to API
   const saveNewAddress = async () => {
+    // Get current user data
     const user = getUserFromToken()
 
     if (!user || !user.userID) {
@@ -457,35 +471,27 @@ const AddressManager = ({
       return
     }
 
-    if (!newAddress.full_name || !newAddress.mobile) {
-      showSnackbar('Please fill in all required fields (Full Name and Mobile).', 'warning')
-
-      return
-    }
-
+    // Validate required fields
     if (!selectedAddressType) {
-      showSnackbar('Please select an address type.', 'warning')
+      showSnackbar('Please select an address type', 'error')
 
       return
     }
 
-    if (!newAddress.city || !newAddress.postal_code) {
-      showSnackbar('Please fill in city and postal code.', 'warning')
+    if (!newAddress.full_name || !newAddress.mobile) {
+      showSnackbar('Please fill in all required fields (Name and Mobile)', 'error')
 
       return
     }
 
     if (!locationData.latitude || !locationData.longitude) {
-      showSnackbar('Please select a location on the map or use the current location feature.', 'warning')
+      showSnackbar('Please select a location from the map', 'error')
 
       return
     }
 
-    const lat = parseFloat(locationData.latitude)
-    const lng = parseFloat(locationData.longitude)
-
-    if (isNaN(lat) || isNaN(lng)) {
-      showSnackbar('Invalid coordinates. Please select a valid location on the map.', 'error')
+    if (!locationData.address) {
+      showSnackbar('Please provide an address', 'error')
 
       return
     }
@@ -493,32 +499,56 @@ const AddressManager = ({
     try {
       setLoading(true)
 
-      const addressData = {
+      // Get address type ID (1 for Home, 2 for Work, 3 for Other)
+      const typeId = selectedAddressType.type === 'Home' ? 1 : selectedAddressType.type === 'Work' ? 2 : 3
+
+      // Prepare the request data according to the API route
+      const requestData = {
         user_id: user.userID,
-        type: selectedAddressType.id || selectedAddressType.type || 1,
-        you_are_here: newAddress.you_are_here || selectedAddressType.type || 'Home',
+        type: typeId,
+        you_are_here: newAddress.you_are_here || null,
         full_name: newAddress.full_name,
         mobile: newAddress.mobile,
-        postal_code: newAddress.postal_code || '',
-        country_code: locationData.country_id || newAddress.country || 'US',
-        lat: lat,
-        lng: lng,
-        address_line: locationData.address || 'Address not specified'
+        postal_code: locationData.pincode || newAddress.postal_code || '0',
+        country_code: locationData.country_id || newAddress.country || null,
+        lat: parseFloat(locationData.latitude),
+        lng: parseFloat(locationData.longitude),
+        address_line: locationData.address
       }
 
-      const response = await axios.post('/api/address/save-active-address', addressData, {
+      console.log('🔍 Saving new address with data:', requestData)
+
+      const response = await axios.post('/api/address/save-active-address', requestData, {
         headers: {
           'Content-Type': 'application/json'
         },
         timeout: 10000
       })
 
-      if (response.data && (response.data.message || response.data.success)) {
-        showSnackbar('Address saved successfully!', 'success')
+      console.log('🔍 Save address response:', response.data)
 
-        window.location.reload()
+      if (response.data && response.data.success) {
+        showSnackbar('Address saved and activated successfully!', 'success')
 
-        // Try to refresh token data, but don't fail if it doesn't work
+        // Reset form
+        setNewAddress({
+          full_name: currentUserData?.userFullname || '',
+          mobile: currentUserData?.userMobile || '',
+          postal_code: '',
+          country: '',
+          you_are_here: ''
+        })
+        setSelectedAddressType(null)
+        setLocationData({
+          country_id: '',
+          address: '',
+          pincode: '',
+          latitude: '',
+          longitude: ''
+        })
+        setShowAddAddress(false)
+
+        // Try to refresh token data
         try {
           await refreshTokenData()
         } catch (tokenError) {
@@ -528,40 +558,26 @@ const AddressManager = ({
         // Force refresh addresses and UI
         await forceRefreshAddresses()
 
-        setSelectedAddressType(null)
-        setShowAddAddress(false)
-
-        // Reset form fields
-        setNewAddress({
-          full_name: currentUserData?.userFullname || '',
-          mobile: currentUserData?.userMobile || '',
-          postal_code: '',
-          country: ' ',
-          you_are_here: '',
-          latitude: '',
-          longitude: ''
-        })
-
-        setLocationData({
-          country_id: '',
-          address: '',
-          pincode: '',
-          latitude: '',
-          longitude: ''
-        })
+        // Reload page after a short delay to ensure everything is updated
+        setTimeout(() => {
+          window.location.reload()
+        }, 1000)
       } else {
-        console.error('Unexpected response format:', response.data)
         showSnackbar('Failed to save address. Please try again.', 'error')
       }
     } catch (error) {
-      console.error('Error saving address:', error)
+      console.error('🚨 Error saving address:', error)
 
       let errorMessage = 'Error saving address. Please try again.'
 
       if (error.response?.data?.error) {
         errorMessage = `Error: ${error.response.data.error}`
-      } else if (error.response?.status) {
-        errorMessage = `HTTP Error ${error.response.status}: ${error.response.statusText}`
+      } else if (error.response?.status === 400) {
+        errorMessage = 'Missing required fields. Please check your input.'
+      } else if (error.response?.status === 500) {
+        errorMessage = 'Server error. Please try again later.'
+      } else if (error.code === 'ECONNABORTED') {
+        errorMessage = 'Request timeout. Please check your connection and try again.'
       }
 
       showSnackbar(errorMessage, 'error')

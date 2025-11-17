@@ -19,6 +19,8 @@ import {
   Alert
 } from '@mui/material'
 
+import ProductRating from '@/components/rating/ProductRating'
+
 const ProductDetailsModal = ({ product, open, onClose, onAddToCart, renderStars }) => {
   const [quantity, setQuantity] = useState(1)
 
@@ -57,7 +59,7 @@ const ProductDetailsModal = ({ product, open, onClose, onAddToCart, renderStars 
 
     // Call parent's onAddToCart function
     onAddToCart(productWithQuantity)
-    
+
     // Only close modal and show success message if user is authenticated
     showSnackbar('Product added to cart!', 'success')
     onClose()
@@ -93,7 +95,9 @@ const ProductDetailsModal = ({ product, open, onClose, onAddToCart, renderStars 
       PaperProps={{
         sx: {
           borderRadius: '16px',
-          maxHeight: '90vh'
+          maxHeight: '90vh',
+          width: '90vw',
+          maxWidth: '800px'
         }
       }}
     >
@@ -152,15 +156,10 @@ const ProductDetailsModal = ({ product, open, onClose, onAddToCart, renderStars 
                   {product.brand && <Chip label={product.brand} variant='outlined' size='small' />}
                 </Box>
 
-                {/* Rating */}
-                {product.rating > 0 && (
-                  <Box display='flex' alignItems='center' gap={1} mb={2}>
-                    <Rating value={product.rating} readOnly precision={0.5} size='small' />
-                    <Typography variant='body2' color='text.secondary'>
-                      ({product.reviews || 0} reviews)
-                    </Typography>
-                  </Box>
-                )}
+                {/* Product Rating & Reviews System */}
+                <Box mb={3}>
+                  <ProductRating productId={product.id} productName={product.name} compact={true} />
+                </Box>
 
                 {/* Price */}
                 <Box display='flex' alignItems='center' gap={2} mb={2}>
@@ -261,6 +260,20 @@ const ProductDetailsModal = ({ product, open, onClose, onAddToCart, renderStars 
                   </Box>
                 </Box>
               )}
+            </Box>
+          </Grid>
+          <Grid item xs={12}>
+            {/* Product Rating & Reviews System */}
+            <Box mb={3}>
+              <ProductRating
+                productId={product.id}
+                productName={product.name}
+                showTitle={true}
+                allowRating={true}
+                showIndividualRatings={true}
+                compact={false}
+                maxRatingsToShow={3}
+              />
             </Box>
           </Grid>
         </Grid>

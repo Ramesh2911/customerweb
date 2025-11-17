@@ -6,7 +6,7 @@ import { Box, Typography, Paper } from '@mui/material'
 
 import axios from 'axios'
 
-import FetchLocationForm from './fetchLocationForm'
+import FetchLocationForm from './fetchLocationFormGuest'
 
 // Example component showing how to use FetchLocationForm
 const LocationFormExample = () => {

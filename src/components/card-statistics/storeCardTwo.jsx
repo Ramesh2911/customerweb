@@ -133,7 +133,7 @@ export default function StoreProducts({
   }
 
   return (
-    <Box sx={{ p: 3, fontFamily: 'sans-serif' }}>
+    <Box sx={{ p: 3 }}>
       {/* Snackbar for notifications */}
       <Snackbar
         open={snackbar.open}
@@ -185,11 +185,11 @@ export default function StoreProducts({
             <i className='ri-star-fill text-sm' style={{ color: '#fbbf24' }} /> {rating} ({reviewCount})
           </Typography>
           <Typography variant='body2' className='mr-2'>
-            • {distance} • 39 min
+            • {distance}
           </Typography>
-          <Typography variant='body2' color='green' className='mr-2'>
+          {/* <Typography variant='body2' color='green' className='mr-2'>
             • {deliveryInfo}
-          </Typography>
+          </Typography> */}
         </Box>
       </Box>
       {/* Product Slider */}

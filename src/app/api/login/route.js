@@ -42,7 +42,7 @@ WHERE hr_users.role_id = '3'
 
     const [rows] = await db.query(sql, [userEmail])
 
-    console.log('Login query result11:', rows)
+    //console.log('Login query result11:', rows)
 
     if (!rows || rows.length === 0) {
       return new Response(JSON.stringify({ error: 'User does not exist' }), {
@@ -72,7 +72,7 @@ WHERE hr_users.role_id = '3'
     //   )
     // }
 
-    console.log('User Data:', user)
+    //console.log('User Data:', user)
 
     const tokenData = {
       userID: user.id,

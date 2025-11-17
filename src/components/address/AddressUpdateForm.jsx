@@ -26,7 +26,7 @@ import {
 } from '@mui/material'
 import Slider from 'react-slick'
 
-import FetchLocationForm from '@/components/fetchLocationForm'
+import FetchLocationForm from '@/components/fetchLocationFormGuest'
 
 // Custom arrow components for address slider
 function AddressNextArrow({ className, onClick }) {

@@ -8,7 +8,7 @@ import Logo from '@components/layout/shared/Logo'
 
 export default function Footer() {
   const informationLinks = [
-    { label: 'Become a Partner', href: '/vendor' },
+    { label: 'Become a Partner', href: 'https://admin.deligo.pt/login' },
 
     // { label: 'Affiliate Program', href: '/affiliate' },
     { label: 'Privacy Policy', href: '/privacy-policy' }
@@ -31,15 +31,15 @@ export default function Footer() {
   const myAccountLinks = [
     { label: 'My Account', href: '/account' },
     { label: 'Order History', href: '/orders' },
-    { label: 'Shopping Cart', href: '/cart' },
-    { label: 'Wishlist', href: '/wishlist' }
+    { label: 'Shopping Cart', href: '/cart' }
   ]
 
   const categoriesLinks = [
     { label: 'Grocery', href: '/grocery' },
-    { label: 'Food', href: '/food' },
-    { label: 'Pharmacy', href: '/pharmacy' },
-    { label: 'Electronics', href: '/electronics' }
+    { label: 'Food', href: '/food' }
+
+    //{ label: 'Pharmacy', href: '/pharmacy' },
+    //{ label: 'Electronics', href: '/electronics' }
   ]
 
   return (

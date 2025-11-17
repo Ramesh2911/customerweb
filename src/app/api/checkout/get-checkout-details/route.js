@@ -41,7 +41,7 @@ export async function POST(request) {
 
     const [rows] = await db.execute(query, [vendorId, userId])
 
-    console.log('Checkout details query result:', rows)
+    //console.log('Checkout details query result:', rows)
 
     if (rows.length === 0) {
       return NextResponse.json(

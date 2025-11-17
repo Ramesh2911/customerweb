@@ -1,36 +1,41 @@
 import { NextResponse } from 'next/server'
 
-import { createConnection } from '@/configs/dbConnect'
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+import { executeQuery } from '@/configs/dbConnect'
 
 export async function POST(request) {
   try {
     const reqBody = await request.json()
-
     const { userId } = reqBody
-
-    //console.log('Request Body:', reqBody)
-    //console.log('userId:', reqBody.userId)
 
     // Validate userId
     if (!userId) {
       return NextResponse.json({ success: false, message: 'User ID is required' }, { status: 400 })
     }
 
-    const db = await createConnection()
-    const sql = 'SELECT * FROM hr_users WHERE id = ?  AND role_id = 4' // Assuming role_id 4 is for vendors
-
-    //console.log('from api userId:', userId)
-
-    const [rows] = await db.query(sql, [userId])
+    const sql = 'SELECT * FROM hr_users WHERE id = ? AND role_id = 4' // Assuming role_id 4 is for vendors
+    const rows = await executeQuery(sql, [userId])
 
     if (rows.length === 0) {
-      return NextResponse.json({ success: false, message: 'User not found' }, { status: 404 })
+      return NextResponse.json({ success: false, message: 'Vendor not found' }, { status: 404 })
     }
 
-    return NextResponse.json({ success: true, data: rows })
+    return NextResponse.json({
+      success: true,
+      data: rows,
+      message: 'Vendor details retrieved successfully'
+    })
   } catch (error) {
-    console.error(error)
+    console.error('Get Vendor API Error:', error)
 
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 })
+    return NextResponse.json(
+      {
+        success: false,
+        error: error.message
+      },
+      { status: 500 }
+    )
   }
 }

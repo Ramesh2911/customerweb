@@ -26,7 +26,7 @@ const FeatureCard = ({ item }) => {
       <div className='rounded-circle d-block m-auto'>
         <Link href={`/categories/${categorySlug}`} className='h-100 flex-center'>
           <img
-            src={`asset${item.image}`}
+            src={`${item.image}`}
             alt={item.title}
             width='auto'
             height={90}
