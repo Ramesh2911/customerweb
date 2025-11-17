@@ -193,11 +193,11 @@ export default function SearchView({ results, searchQuery, count }) {
 
                   <Box className='flex items-center gap-2 mb-2'>
                     <Typography variant='h6' color='primary' fontWeight={600}>
-                      ₹{product.price}
+                      €{product.price}
                     </Typography>
                     {product.mrp_price && product.mrp_price > product.price && (
                       <Typography variant='body2' color='text.secondary' sx={{ textDecoration: 'line-through' }}>
-                        ₹{product.mrp_price}
+                        €{product.mrp_price}
                       </Typography>
                     )}
                   </Box>

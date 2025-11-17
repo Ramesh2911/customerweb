@@ -1,6 +1,20 @@
 import { NextResponse } from 'next/server'
-
 import { createConnection } from '@/configs/dbConnect'
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3 } from "@/configs/awsConfig.js";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+
+async function getImageUrl(key) {
+  if (!key) return null;
+  const cleanedKey = key.replace(/^https?:\/\/[^/]+\/[^/]+\//, "");
+
+  const command = new GetObjectCommand({
+    Bucket: "deligo.image",
+    Key: cleanedKey, 
+  });
+
+  return await getSignedUrl(s3, command, { expiresIn: 3600 });
+}
 
 export async function POST(req) {
   try {
@@ -19,9 +33,18 @@ export async function POST(req) {
 
     const [rows] = await db.query(sql, [vendorId])
 
-    //console.log(rows)
+    // Process each product to add signed URLs for images
+    const productsWithSignedUrls = await Promise.all(
+      rows.map(async (product) => {
+        const imageUrl = await getImageUrl(product.product_image);
+        return {
+          ...product,
+          product_image: imageUrl
+        };
+      })
+    );
 
-    return NextResponse.json({ success: true, rows })
+    return NextResponse.json({ success: true, rows: productsWithSignedUrls })
   } catch (error) {
     console.log(error)
 

@@ -32,6 +32,10 @@ export async function POST(request) {
       if (data[key]) insertData[key] = data[key]
     }
 
+    // Add required fields with default values
+    insertData.latitude = data.latitude || 0
+    insertData.longitude = data.longitude || 0
+
     // ✅ Step 0: Check if email already exists
     const [existing] = await connection.execute('SELECT id FROM hr_users WHERE email = ?', [insertData.email])
 

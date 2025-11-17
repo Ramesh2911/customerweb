@@ -6,11 +6,6 @@ import { useRouter } from 'next/navigation'
 
 import axios from 'axios'
 
-import Slider from 'react-slick'
-
-import 'slick-carousel/slick/slick.css'
-import 'slick-carousel/slick/slick-theme.css'
-
 import {
   Box,
   Grid,
@@ -24,38 +19,13 @@ import {
   Radio,
   Divider,
   Chip,
-  IconButton
+  Snackbar,
+  Alert
 } from '@mui/material'
 
 import { getDistanceInfo } from '@/utils/distanceCalculator'
 import { useCart } from '@/hooks/useCart'
-
-// Custom arrow components for address slider
-function AddressNextArrow({ className, onClick }) {
-  return (
-    <IconButton
-      onClick={onClick}
-      variant='text'
-      className={`${className} !absolute !z-10 !right-[-15px] !top-1/2 !transform !-translate-y-1/2 text-deligo-100 hover:text-deligo-800  !rounded-full !w-8 !h-8 bg-deligo-600 p-0`}
-      size='small'
-    >
-      {/* <i className='ri-arrow-right-s-line text-sm' /> */}
-    </IconButton>
-  )
-}
-
-function AddressPrevArrow({ className, onClick }) {
-  return (
-    <IconButton
-      onClick={onClick}
-      variant='text'
-      className={`${className} !absolute !z-10 !left-[-15px] !top-1/2 !transform !-translate-y-1/2 text-deligo-100 hover:text-deligo-800  !rounded-full !w-8 !h-8 mr-2 bg-deligo-600 p-0`}
-      size='small'
-    >
-      {/* <i className='ri-arrow-left-s-line text-sm' /> */}
-    </IconButton>
-  )
-}
+import AddressManager from '@/components/address/AddressManager'
 
 const CheckoutPage = ({
   userData,
@@ -64,7 +34,8 @@ const CheckoutPage = ({
   allAddresses = [],
   vendorData,
   checkoutSummary,
-  onClose
+  onClose,
+  onRefreshAddresses
 }) => {
   console.log('CheckoutPage received props:', {
     userData,
@@ -81,14 +52,22 @@ const CheckoutPage = ({
 
   const [loading, setLoading] = useState(false)
 
+  // Snackbar state for notifications
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' })
+
   const router = useRouter()
   const { updateCartCount } = useCart()
+
+  // Helper function to show snackbar messages
+  const showSnackbar = (message, severity = 'success') => {
+    setSnackbar({ open: true, message, severity })
+  }
 
   // Update selected address when addresses are loaded
   React.useEffect(() => {
     if (allAddresses && allAddresses.length > 0) {
       // Find the first active address or default to first address
-      const activeAddress = allAddresses.find(addr => addr.isActive) || allAddresses[0]
+      const activeAddress = allAddresses.find(addr => addr.is_active == 1 || addr.is_active === true) || allAddresses[0]
 
       setSelectedAddress(activeAddress.id?.toString() || '1')
     } else if (homeAddress?.id) {
@@ -96,145 +75,26 @@ const CheckoutPage = ({
     }
   }, [allAddresses, homeAddress])
 
-  // Slider settings for addresses
-  const addressSliderSettings = {
-    dots: false,
-    arrows: true,
-    infinite: false,
-    speed: 500,
-    slidesToShow: 2,
-    slidesToScroll: 1,
-    nextArrow: <AddressNextArrow />,
-    prevArrow: <AddressPrevArrow />,
-    responsive: [{ breakpoint: 768, settings: { slidesToShow: 1 } }]
-  }
-
-  // Helper function to get address type color
-  const getAddressTypeColor = type => {
-    switch (type) {
-      case 'home':
-      case '1':
-      case 1:
-        return 'success'
-      case 'work':
-      case '2':
-      case 2:
-        return 'primary'
-      case 'other':
-      case '3':
-      case 3:
-        return 'default'
-      default:
-        return 'default'
-    }
-  }
-
-  // Helper function to get address type label
-  const getAddressTypeLabel = (type, customLabel) => {
-    if (customLabel) return customLabel
-
-    switch (type) {
-      case 'home':
-      case '1':
-      case 1:
-        return 'Home'
-      case 'work':
-      case '2':
-      case 2:
-        return 'Work'
-      case 'other':
-      case '3':
-      case 3:
-        return 'Other'
-      default:
-        return 'Address'
-    }
-  }
-
-  const [newAddress, setNewAddress] = useState({
-    full_name: '',
-    mobile: '',
-    country: '',
-    street: '',
-    house: '',
-    city: '',
-    postal_code: '',
-    district: '',
-    you_are_here: 'Home',
-    landmark: ''
-  })
-
   const [orderInfo, setOrderInfo] = useState({
     additionalInfo: ''
   })
 
-  // Update newAddress when userData or homeAddress changes
-  React.useEffect(() => {
-    setNewAddress({
-      full_name: userData?.userFullname || '',
-      mobile: userData?.userMobile || '',
-      country: homeAddress?.country_label || homeAddress?.country_code || '',
-      street: homeAddress?.street || '',
-      house: homeAddress?.house || '',
-      city: homeAddress?.city || '',
-      postal_code: homeAddress?.postal_code || '',
-      district: homeAddress?.district || '',
-      you_are_here: 'Home',
-      landmark: ''
-    })
-  }, [userData, homeAddress])
+  // Handle address selection from AddressManager
+  const handleAddressSelection = addressId => {
+    setSelectedAddress(addressId)
+    console.log('Address selected in checkout:', addressId)
+  }
 
-  // Generate saved addresses based on the actual address data from API
-  const savedAddresses =
-    allAddresses && allAddresses.length > 0
-      ? allAddresses.map(addr => ({
-          id: addr.id?.toString() || 'new',
-          name: addr.full_name || userData?.userFullname || 'User',
-          phone: addr.mobile || userData?.userMobile || '',
-          address:
-            addr.formattedAddress ||
-            [
-              addr.house,
-              addr.street,
-              addr.city,
-              addr.district,
-              addr.country_label || addr.country_code,
-              addr.postal_code
-            ]
-              .filter(Boolean)
-              .join(', '),
-          type: addr.type,
-          typeLabel: addr.typeLabel || getAddressTypeLabel(addr.type, addr.typeLabel),
-          isActive: addr.is_active == 1,
-          lat: parseFloat(addr.latitude || addr.lat || addr.user_latitude || 0) || null,
-          lng: parseFloat(addr.longitude || addr.lng || addr.user_longitude || 0) || null
-        }))
-      : homeAddress && Object.keys(homeAddress).length > 0
-        ? [
-            {
-              id: homeAddress.id?.toString() || '1',
-              name: homeAddress.full_name || userData?.userFullname || 'User',
-              phone: homeAddress.mobile || userData?.userMobile || '',
-              address:
-                homeAddress.formattedAddress ||
-                [
-                  homeAddress.house,
-                  homeAddress.street,
-                  homeAddress.city,
-                  homeAddress.district,
-                  homeAddress.country_label || homeAddress.country_code,
-                  homeAddress.postal_code
-                ]
-                  .filter(Boolean)
-                  .join(', '),
-              type: homeAddress.type,
-              typeLabel: homeAddress.typeLabel || getAddressTypeLabel(homeAddress.type, homeAddress.typeLabel),
-              isActive: homeAddress.is_active === 1,
-              lat: parseFloat(homeAddress.latitude || homeAddress.lat || homeAddress.user_latitude || 0) || null,
-              lng: parseFloat(homeAddress.longitude || homeAddress.lng || homeAddress.user_longitude || 0) || null
-            }
-          ]
-        : []
+  // Handle address refresh from AddressManager
+  const handleAddressRefresh = () => {
+    console.log('Addresses refreshed in checkout')
+
+    // Trigger a re-render by updating the allAddresses from parent
+    // This could be enhanced to actually refresh the address data
+    if (typeof onRefreshAddresses === 'function') {
+      onRefreshAddresses()
+    }
+  }
 
   // Use the actual product details passed from the cart and extract store information
   const storeOrders =
@@ -268,15 +128,14 @@ const CheckoutPage = ({
                 },
             storeName: vendorData?.name || productDetails[0]?.company_name || 'Your Order',
             products: productDetails.map(product => {
-              // Get the actual price per unit, quantity, discount, and tax
+              // Get the actual price per unit, quantity, discount
               const unitPrice = parseFloat(product.price || product.unit_price || 0)
               const quantity = parseInt(product.quantity || product.qty || 0)
               const discount = parseFloat(product.discount || 0)
-              const taxAmount = parseFloat(product.tax_amount || 0)
 
-              // Calculate total amount: (unitPrice * quantity) - discount + tax
+              // Calculate total amount: (unitPrice * quantity) - discount
               const subtotal = unitPrice * quantity
-              const totalAmount = subtotal - discount + taxAmount
+              const totalAmount = subtotal - discount
 
               console.log('Mapping product with calculation:', {
                 original: product,
@@ -284,7 +143,6 @@ const CheckoutPage = ({
                   unitPrice,
                   quantity,
                   discount,
-                  taxAmount,
                   subtotal: subtotal.toFixed(2),
                   totalAmount: totalAmount.toFixed(2)
                 }
@@ -299,7 +157,6 @@ const CheckoutPage = ({
                 price: unitPrice.toFixed(2),
                 totalAmount: totalAmount.toFixed(2),
                 discount: discount,
-                taxAmount: taxAmount,
                 image: product.product_image || product.img,
                 maxQty: product.max_qty || product.max
               }
@@ -310,10 +167,6 @@ const CheckoutPage = ({
 
   console.log('Final storeOrders:', storeOrders)
 
-  const handleNewAddressChange = e => {
-    setNewAddress({ ...newAddress, [e.target.name]: e.target.value })
-  }
-
   const handleOrderInfoChange = e => {
     setOrderInfo({ ...orderInfo, [e.target.name]: e.target.value })
   }
@@ -323,43 +176,36 @@ const CheckoutPage = ({
     try {
       setLoading(true)
 
-      // Get selected address details
-      let selectedAddressData = savedAddresses.find(addr => addr.id === selectedAddress)
-
-      // If no saved address is selected, check if using new address
-      if (!selectedAddressData && selectedAddress === 'new') {
-        // Validate new address fields
-        if (!newAddress.full_name || !newAddress.mobile || !newAddress.street || !newAddress.city) {
-          alert('Please fill in all required address fields')
-          setLoading(false)
-
-          return
-        }
-
-        selectedAddressData = {
-          name: newAddress.full_name,
-          phone: newAddress.mobile,
-          house: newAddress.house,
-          street: newAddress.street,
-          city: newAddress.city,
-          district: newAddress.district,
-          country: newAddress.country,
-          postal_code: newAddress.postal_code,
-          full_name: newAddress.full_name,
-          mobile: newAddress.mobile
-        }
-      }
+      // Get selected address details from allAddresses
+      let selectedAddressData = allAddresses.find(addr => addr.id?.toString() === selectedAddress)
 
       if (!selectedAddressData) {
-        alert('Please select a delivery address')
+        showSnackbar('Please select a delivery address', 'warning')
         setLoading(false)
 
         return
       }
 
+      // Format the address data for the order
+      selectedAddressData = {
+        id: selectedAddressData.id,
+        name: selectedAddressData.full_name || userData?.userFullname,
+        phone: selectedAddressData.mobile || userData?.userMobile,
+        full_name: selectedAddressData.full_name || userData?.userFullname,
+        mobile: selectedAddressData.mobile || userData?.userMobile,
+        house: selectedAddressData.house,
+        street: selectedAddressData.street,
+        city: selectedAddressData.city,
+        district: selectedAddressData.district,
+        country: selectedAddressData.country_label || selectedAddressData.country_code,
+        postal_code: selectedAddressData.postal_code,
+        latitude: selectedAddressData.latitude || selectedAddressData.lat,
+        longitude: selectedAddressData.longitude || selectedAddressData.lng
+      }
+
       // Validate products
       if (!productDetails || productDetails.length === 0) {
-        alert('No products in cart')
+        showSnackbar('No products in cart', 'error')
         setLoading(false)
 
         return
@@ -372,7 +218,6 @@ const CheckoutPage = ({
         subtotal: checkoutSummary?.subtotal || 0,
         total: checkoutSummary?.total || 0,
         deliveryFee: checkoutSummary?.delivery || vendorData?.deliveryFee || 0,
-        taxAmount: checkoutSummary?.tax || 0,
         discount: 0,
         notes: orderInfo.additionalInfo || '',
 
@@ -388,8 +233,7 @@ const CheckoutPage = ({
           const unitPrice = parseFloat(product.price || product.unit_price || 0)
           const quantity = parseInt(product.quantity || product.qty || 1)
           const discount = parseFloat(product.discount || 0)
-          const taxAmount = parseFloat(product.tax_amount || 0)
-          const totalPrice = unitPrice * quantity - discount + taxAmount
+          const totalPrice = unitPrice * quantity - discount
 
           return {
             product_id: product.product_id || product.productId || product.id,
@@ -401,7 +245,6 @@ const CheckoutPage = ({
             price: unitPrice, // Backup field
             total_price: totalPrice,
             totalAmount: totalPrice, // Backup field
-            tax_amount: taxAmount,
             discount: discount,
             vendor_id: product.vendor_id,
             coid: product.coid || product.cart_id || product.cartId // For cart deletion
@@ -414,7 +257,6 @@ const CheckoutPage = ({
         subtotalFromSummary: checkoutSummary?.subtotal,
         totalFromSummary: checkoutSummary?.total,
         deliveryFee: orderData.deliveryFee,
-        taxAmount: orderData.taxAmount,
         finalTotal: orderData.total,
         productCount: orderData.products.length,
         products: orderData.products.map(p => ({
@@ -433,7 +275,7 @@ const CheckoutPage = ({
       console.log('Order placement response:', response.data)
 
       if (response.data.status === 200) {
-        alert('Order placed successfully!')
+        showSnackbar('Order placed successfully!', 'success')
 
         // Update cart count in navbar after successful checkout
         updateCartCount()
@@ -446,11 +288,11 @@ const CheckoutPage = ({
         // Redirect to home page
         router.push('/')
       } else {
-        alert(response.data.message || 'Failed to place order')
+        showSnackbar(response.data.message || 'Failed to place order', 'error')
       }
     } catch (error) {
       console.error('Error placing order:', error)
-      alert('Failed to place order. Please try again.')
+      showSnackbar('Failed to place order. Please try again.', 'error')
     } finally {
       setLoading(false)
     }
@@ -481,23 +323,23 @@ const CheckoutPage = ({
     }
 
     // Try to get user's coordinates from selected address
-    const selectedAddr = savedAddresses.find(addr => addr.id === selectedAddress)
+    const selectedAddr = allAddresses.find(addr => addr.id?.toString() === selectedAddress)
 
-    if (selectedAddr && selectedAddr.lat && selectedAddr.lng) {
+    if (selectedAddr && (selectedAddr.latitude || selectedAddr.lat) && (selectedAddr.longitude || selectedAddr.lng)) {
+      const userLat = parseFloat(selectedAddr.latitude || selectedAddr.lat || selectedAddr.user_latitude || 0)
+      const userLng = parseFloat(selectedAddr.longitude || selectedAddr.lng || selectedAddr.user_longitude || 0)
+
       console.log('Calculating distance between:', {
-        userLat: selectedAddr.lat,
-        userLng: selectedAddr.lng,
+        userLat,
+        userLng,
         storeLat: store.latitude,
         storeLng: store.longitude
       })
 
-      const distanceInfo = getDistanceInfo(
-        parseFloat(selectedAddr.lat),
-        parseFloat(selectedAddr.lng),
-        parseFloat(store.latitude),
-        parseFloat(store.longitude),
-        { unit: 'km', showDecimals: true }
-      )
+      const distanceInfo = getDistanceInfo(userLat, userLng, parseFloat(store.latitude), parseFloat(store.longitude), {
+        unit: 'km',
+        showDecimals: true
+      })
 
       console.log('Distance calculation result:', distanceInfo)
 
@@ -528,232 +370,23 @@ const CheckoutPage = ({
       <Grid container spacing={4}>
         {/* Address Section */}
         <Grid item xs={12} md={7}>
-          <Card className='shadow-lg rounded-2xl'>
-            <CardContent>
-              <Typography variant='h6' className='mb-4 font-semibold'>
-                Select Delivery Address
-              </Typography>
-
-              {savedAddresses && savedAddresses.length > 0 ? (
-                savedAddresses.length > 2 ? (
-                  <Box className='px-2 mb-4'>
-                    <Slider {...addressSliderSettings}>
-                      {savedAddresses.map(addr => (
-                        <Box key={addr.id} className='px-2'>
-                          <Card
-                            className={`cursor-pointer transition-all duration-200 border-2 ${
-                              selectedAddress === addr.id
-                                ? 'border-deligo-600 '
-                                : 'border-gray-200 hover:border-gray-300'
-                            }`}
-                            onClick={() => setSelectedAddress(addr.id)}
-                          >
-                            <CardContent>
-                              <Box className='flex items-center justify-between mb-2 ml-0'>
-                                <Radio
-                                  checked={selectedAddress === addr.id}
-                                  onChange={() => setSelectedAddress(addr.id)}
-                                  value={addr.id}
-                                  size='small'
-                                  disabled={!addr.isActive}
-                                />
-                                <Box className='flex items-center gap-2'>
-                                  <Chip
-                                    label={addr.typeLabel}
-                                    color={getAddressTypeColor(addr.type)}
-                                    size='small'
-                                    variant='outlined'
-                                  />
-                                </Box>
-                              </Box>
-                              <Box className={`p-2 ${!addr.isActive ? 'opacity-75' : ''}`}>
-                                <Typography className='font-medium text-sm text-gray-900 dark:text-white '>
-                                  {addr.name}
-                                </Typography>
-                                <Typography variant='caption' className='text-gray-600 dark:text-white'>
-                                  {addr.phone}
-                                </Typography>
-                                <Typography variant='caption' className='text-gray-800 block mt-1 dark:text-slate-400'>
-                                  {addr.address}
-                                </Typography>
-                              </Box>
-                            </CardContent>
-                          </Card>
-                        </Box>
-                      ))}
-                    </Slider>
-                  </Box>
-                ) : (
-                  <RadioGroup value={selectedAddress} onChange={e => setSelectedAddress(e.target.value)}>
-                    {savedAddresses.map(addr => (
-                      <Box key={addr.id} className='mb-3'>
-                        <Box className='flex items-center justify-between mb-1'>
-                          <Typography variant='subtitle2' className='font-medium'>
-                            {addr.typeLabel}
-                          </Typography>
-                          <Box className='flex items-center gap-2'>
-                            <Chip
-                              label={addr.typeLabel}
-                              color={getAddressTypeColor(addr.type)}
-                              size='small'
-                              variant='outlined'
-                            />
-                            {!addr.isActive && <Chip label='Inactive' color='error' size='small' variant='outlined' />}
-                          </Box>
-                        </Box>
-                        <FormControlLabel
-                          value={addr.id}
-                          control={<Radio disabled={!addr.isActive} />}
-                          label={
-                            <Box className={!addr.isActive ? 'opacity-50' : ''}>
-                              <Typography className='font-medium'>{addr.name}</Typography>
-                              <Typography variant='body2' className='dark:text-white'>
-                                {addr.phone}
-                              </Typography>
-                              <Typography variant='body2' className='text-gray-600 dark:text-slate-50'>
-                                {addr.address}
-                              </Typography>
-                              {addr.lat && addr.lng && (
-                                <Typography variant='caption' className='text-gray-500 block mt-1'>
-                                  📍 Coordinates: {addr.lat}, {addr.lng}
-                                </Typography>
-                              )}
-                            </Box>
-                          }
-                        />
-                      </Box>
-                    ))}
-                  </RadioGroup>
-                )
-              ) : (
-                <Box className='p-4 bg-gray-50 dark:bg-gray-800 rounded-lg mb-4'>
-                  <Typography variant='body2' className='text-gray-600 dark:text-gray-300 text-center'>
-                    No saved addresses found. Please add a new address below.
-                  </Typography>
-                </Box>
-              )}
-
-              <Divider className='my-4' />
-
-              <Typography variant='h6' className='mb-2 font-semibold'>
-                Add New Address
-              </Typography>
-              <Grid container spacing={2}>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='full_name'
-                    label='Full Name'
-                    value={newAddress.full_name}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='mobile'
-                    label='Phone Number'
-                    value={newAddress.mobile}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    name='country'
-                    label='Country'
-                    value={newAddress.country}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    name='house'
-                    label='House number and street address'
-                    value={newAddress.house}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    name='street'
-                    label='Street (Optional)'
-                    value={newAddress.street}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='city'
-                    label='City'
-                    value={newAddress.city}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='postal_code'
-                    label='Postal Code'
-                    value={newAddress.postal_code}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='district'
-                    label='District (Optional)'
-                    value={newAddress.district || ''}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                  />
-                </Grid>
-                <Grid item xs={6}>
-                  <TextField
-                    fullWidth
-                    name='you_are_here'
-                    label='Address Type'
-                    value={newAddress.you_are_here}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                    select
-                    SelectProps={{
-                      native: true
-                    }}
-                  >
-                    <option value='Home'>Home</option>
-                    <option value='Work'>Work</option>
-                    <option value='Other'>Other</option>
-                  </TextField>
-                </Grid>
-                <Grid item xs={12}>
-                  <TextField
-                    fullWidth
-                    name='landmark'
-                    label='Landmark (Optional)'
-                    value={newAddress.landmark || ''}
-                    onChange={handleNewAddressChange}
-                    className='mt-2'
-                    placeholder='Nearby landmark to help find your address...'
-                  />
-                </Grid>
-              </Grid>
-              <Button variant='contained' color='primary' className='mt-4 float-right mb-4'>
-                Save Address
-              </Button>
-            </CardContent>
-          </Card>
+          <AddressManager
+            userData={userData}
+            allAddresses={allAddresses}
+            addressTypes={[
+              { id: 1, type: 'Home' },
+              { id: 2, type: 'Work' },
+              { id: 3, type: 'Other' }
+            ]}
+            onRefreshAddresses={handleAddressRefresh}
+            showTitle={true}
+            allowAdd={true}
+            allowEdit={true}
+            allowDelete={false}
+            allowToggle={true}
+            onAddressSelect={handleAddressSelection}
+            selectedAddressId={selectedAddress}
+          />
         </Grid>
 
         {/* Order Summary Section */}
@@ -842,9 +475,6 @@ const CheckoutPage = ({
                           {prod.discount > 0 && (
                             <span className='text-green-600 text-xs block'>💰 Discount: €{prod.discount}</span>
                           )}
-                          {prod.taxAmount > 0 && (
-                            <span className='text-gray-500 text-xs block'>Tax: €{prod.taxAmount}</span>
-                          )}
                         </Box>
                         <Box className='text-right'>
                           <span className='font-semibold'>€{prod.totalAmount}</span>
@@ -898,9 +528,8 @@ const CheckoutPage = ({
                               const unitPrice = parseFloat(product.price || 0)
                               const quantity = parseInt(product.qty || 0)
                               const discount = parseFloat(product.discount || 0)
-                              const taxAmount = parseFloat(product.taxAmount || 0)
 
-                              return storeTotal + (unitPrice * quantity - discount + taxAmount)
+                              return storeTotal + (unitPrice * quantity - discount)
                             }, 0),
                           0
                         )
@@ -909,13 +538,12 @@ const CheckoutPage = ({
                   // Use checkout summary if available, otherwise use calculated values
                   const subtotal = checkoutSummary?.subtotal || calculatedSubtotal
                   const deliveryFee = checkoutSummary?.delivery || vendorData?.deliveryFee || 2.5
-                  const tax = checkoutSummary?.tax || subtotal * (vendorData?.taxRate || 0.08)
-                  const total = checkoutSummary?.total || subtotal + deliveryFee + tax
+                  const total = checkoutSummary?.total || subtotal + deliveryFee
 
                   console.log('Order Summary Calculation:', {
                     calculatedSubtotal,
                     checkoutSummary,
-                    finalValues: { subtotal, deliveryFee, tax, total }
+                    finalValues: { subtotal, deliveryFee, total }
                   })
 
                   return (
@@ -927,12 +555,6 @@ const CheckoutPage = ({
                       <Box className='flex justify-between items-center mb-2'>
                         <Typography variant='body2'>Delivery Fee</Typography>
                         <Typography variant='body2'>€{deliveryFee.toFixed(2)}</Typography>
-                      </Box>
-                      <Box className='flex justify-between items-center mb-2'>
-                        <Typography variant='body2'>
-                          Tax ({((vendorData?.taxRate || 0.08) * 100).toFixed(0)}%)
-                        </Typography>
-                        <Typography variant='body2'>€{tax.toFixed(2)}</Typography>
                       </Box>
                       <Divider className='my-2' />
                       <Box className='flex justify-between items-center mb-3'>
@@ -1011,6 +633,48 @@ const CheckoutPage = ({
           </Card>
         </Grid>
       </Grid>
+
+      {/* Snackbar for notifications */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            boxShadow: 'none',
+            padding: 0
+          }
+        }}
+      >
+        <Alert
+          onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+          severity={snackbar.severity}
+          sx={{
+            width: '100%',
+            opacity: 1,
+            backgroundColor:
+              snackbar.severity === 'success'
+                ? '#4caf50'
+                : snackbar.severity === 'error'
+                  ? '#f44336'
+                  : snackbar.severity === 'warning'
+                    ? '#ff9800'
+                    : '#2196f3',
+            color: 'white',
+            fontWeight: 600,
+            '& .MuiAlert-icon': {
+              color: 'white'
+            },
+            '& .MuiAlert-action': {
+              color: 'white'
+            }
+          }}
+          className='p-1'
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

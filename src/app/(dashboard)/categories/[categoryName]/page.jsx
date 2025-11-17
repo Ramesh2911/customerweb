@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 
 import { useParams } from 'next/navigation'
 
+import { formatDistance, calculateDistance } from '@/utils/distanceCalculator'
 import StoreProducts from '@/components/card-statistics/storeCardTwo'
 
 import Loader from '@/components/loader'
@@ -40,6 +41,30 @@ export default function CategoryPage() {
       setLoading(true)
       setError(null)
 
+      // Get user location from localStorage for distance calculation
+      let userLatitude = null
+      let userLongitude = null
+
+      if (typeof window !== 'undefined') {
+        try {
+          const tokenData = localStorage.getItem('tokenData')
+
+          if (tokenData) {
+            const token = JSON.parse(tokenData)
+
+            if (token?.userLatitude) {
+              userLatitude = parseFloat(token.userLatitude)
+            }
+
+            if (token?.userLongitude) {
+              userLongitude = parseFloat(token.userLongitude)
+            }
+          }
+        } catch (error) {
+          console.error('Error parsing token data:', error)
+        }
+      }
+
       const response = await fetch('/api/vendor/vendor-details/get-vendor-list/category', {
         method: 'POST',
         headers: {
@@ -69,25 +94,42 @@ export default function CategoryPage() {
         )
 
         // Transform the API response to match StoreProducts component format
-        const transformedStoreData = result.data.map(vendor => ({
-          storeName: vendor.company_name,
-          vendorId: vendor.vendor_id,
-          title: vendor.company_name,
-          rating: 4.5, // Default rating - you can add this to your database
-          reviewCount: '100+', // Default review count - you can add this to your database
-          distance: calculateDistance(vendor.latitude, vendor.longitude), // You can implement distance calculation
-          deliveryInfo: '$2.99 delivery fee', // Default delivery info - you can make this dynamic
-          products: vendor.products.map(product => ({
-            id: product.id,
-            name: product.product_name,
-            category: product.product_cat,
-            image: product.product_image,
-            price: product.product_price,
-            mrp_price: product.mrp_price,
-            brand: product.brand,
-            short_description: product.product_description
-          }))
-        }))
+        const transformedStoreData = result.data.map(vendor => {
+          // Calculate distance if both user and vendor coordinates are available
+          let distanceText = 'Not available'
+
+          if (userLatitude && userLongitude && vendor.latitude && vendor.longitude) {
+            const vendorLat = parseFloat(vendor.latitude)
+            const vendorLng = parseFloat(vendor.longitude)
+
+            if (!isNaN(vendorLat) && !isNaN(vendorLng)) {
+              const distance = calculateDistance(userLatitude, userLongitude, vendorLat, vendorLng)
+
+              if (distance !== null) {
+                distanceText = formatDistance(distance)
+              }
+            }
+          }
+
+          return {
+            storeName: vendor.company_name,
+            vendorId: vendor.vendor_id,
+            title: vendor.company_name,
+            rating: vendor.rating,
+            reviewCount: vendor.rating_user,
+            distance: distanceText,
+            products: vendor.products.map(product => ({
+              id: product.id,
+              name: product.product_name,
+              category: product.product_cat,
+              image: product.product_image,
+              price: product.product_price,
+              mrp_price: product.mrp_price,
+              brand: product.brand,
+              short_description: product.product_description
+            }))
+          }
+        })
 
         console.log('Transformed store data:', transformedStoreData)
         console.log('Number of stores to display:', transformedStoreData.length)
@@ -105,26 +147,21 @@ export default function CategoryPage() {
     }
   }
 
-  // Simple distance calculation (you can replace with actual geolocation)
-  const calculateDistance = (lat, lng) => {
-    // For now, return a random distance between 0.5 and 5 miles
-    // You can implement actual distance calculation based on user location
-    const randomDistance = (Math.random() * 4.5 + 0.5).toFixed(1)
-
-    return `${randomDistance} mi`
-  }
-
   useEffect(() => {
-    if (params.categoryName) {
-      const categoryId = decodeCategoryId(params.categoryName)
+    const fetchData = async () => {
+      if (params.categoryName) {
+        const categoryId = decodeCategoryId(params.categoryName)
 
-      if (categoryId) {
-        fetchVendorsByCategory(categoryId)
-      } else {
-        setError('Invalid category ID')
-        setLoading(false)
+        if (categoryId) {
+          await fetchVendorsByCategory(categoryId)
+        } else {
+          setError('Invalid category ID')
+          setLoading(false)
+        }
       }
     }
+
+    fetchData()
   }, [params.categoryName])
 
   if (loading) {

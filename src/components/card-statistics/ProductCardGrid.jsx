@@ -4,9 +4,44 @@ import React, { useState } from 'react'
 
 import { Card, CardContent, CardMedia, Typography, Button, Box, Snackbar, Alert } from '@mui/material'
 
-const ProductCardGrid = ({ product, onAddToCart, renderStars, onProductClick }) => {
+const ProductCardGrid = ({ product, onAddToCart, onProductClick }) => {
   // Snackbar state for notifications
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' })
+
+  // Helper function to render star ratings
+  const renderStars = (rating, reviews) => {
+    const stars = []
+    const fullStars = Math.floor(rating)
+    const hasHalfStar = rating % 1 !== 0
+
+    // Add full stars
+    for (let i = 0; i < fullStars; i++) {
+      stars.push(<i key={`full-${i}`} className='ri-star-fill text-yellow-400' style={{ fontSize: '16px' }} />)
+    }
+
+    // Add half star if needed
+    if (hasHalfStar) {
+      stars.push(<i key='half' className='ri-star-half-fill text-yellow-400' style={{ fontSize: '16px' }} />)
+    }
+
+    // Add empty stars to make 5 total
+    const emptyStars = 5 - Math.ceil(rating)
+
+    for (let i = 0; i < emptyStars; i++) {
+      stars.push(<i key={`empty-${i}`} className='ri-star-line text-gray-300' style={{ fontSize: '16px' }} />)
+    }
+
+    return (
+      <Box className='flex items-center gap-1'>
+        {stars}
+        {reviews && (
+          <Typography variant='caption' color='text.secondary' className='ml-1'>
+            ({reviews})
+          </Typography>
+        )}
+      </Box>
+    )
+  }
 
   // Helper function to show snackbar messages
   const showSnackbar = (message, severity = 'info') => {
@@ -68,9 +103,11 @@ const ProductCardGrid = ({ product, onAddToCart, renderStars, onProductClick }) 
             {product.name}
           </Typography>
 
-          <Typography variant='body2' fontWeight={600}>
-            {product.rating && renderStars(product.rating, product.reviewCount)} Reviews
-          </Typography>
+          <Box className='mb-2'>
+            <Typography variant='body2' fontWeight={600}>
+              {product.rating && renderStars(product.rating, product.reviews)} Ratings
+            </Typography>
+          </Box>
 
           <Box className='flex items-center gap-2'>
             <Typography color='primary' fontWeight={600}>

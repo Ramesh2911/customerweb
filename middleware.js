@@ -2,10 +2,6 @@ import { NextResponse } from 'next/server'
 
 export function middleware(req) {
   const url = req.nextUrl
-  const now = new Date()
-  const midnight = new Date()
-
-  midnight.setHours(24, 0, 0, 0) // Set time to midnight
 
   const token = req.cookies.get('token')
 
@@ -54,18 +50,7 @@ export function middleware(req) {
     return NextResponse.redirect(new URL('/sign-in', req.url))
   }
 
-  // Redirect if the token is expired (past midnight)
-  if (token && now.getTime() >= midnight.getTime()) {
-    const response = NextResponse.redirect(new URL('/sign-in', req.url))
-
-    response.cookies.set('token', '', {
-      expires: new Date(0), // Expire immediately
-      path: '/' // Ensure it matches the cookie path used during setting
-    })
-
-    return response
-  }
-
+  // Let JWT handle its own expiration - don't force daily logout
   return NextResponse.next()
 }
 

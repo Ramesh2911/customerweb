@@ -3,18 +3,80 @@
 import React, { useEffect, useState } from 'react'
 
 import axios from 'axios'
+import { Skeleton, Stack, Card, CardContent, Box } from '@mui/material'
 
 import { formatDistance, calculateDistance } from '@/utils/distanceCalculator'
 import OrderView from '@/views/orders/orderView'
 import PageController from '@/components/controller/PageController'
+import rating from '@/@core/theme/overrides/rating'
+
+// Loading component with skeleton cards
+const OrdersLoader = () => (
+  <Box sx={{ p: 2 }}>
+    <Box spacing={3} className=' flex justify-between'>
+      {/* First skeleton card */}
+      <Card className='flex-1 mr-2'>
+        <CardContent>
+          <Box spacing={2}>
+            {/* Store name and rating */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Skeleton variant='circular' width={40} height={40} />
+              <Box sx={{ flex: 1 }}>
+                <Skeleton variant='text' sx={{ fontSize: '1.2rem', width: '60%' }} />
+                <Skeleton variant='text' sx={{ fontSize: '0.9rem', width: '40%' }} />
+              </Box>
+            </Box>
+            {/* Order details */}
+            <Skeleton variant='rectangular' width='100%' height={100} />
+            {/* Action buttons */}
+            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }} className='mt-2'>
+              <Skeleton variant='rounded' width={100} height={35} />
+              <Skeleton variant='rounded' width={120} height={35} />
+            </Box>
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Second skeleton card */}
+      <Card className='flex-1 ml-2'>
+        <CardContent>
+          <Box spacing={2}>
+            {/* Store name and rating */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Skeleton variant='circular' width={40} height={40} />
+              <Box sx={{ flex: 1 }}>
+                <Skeleton variant='text' sx={{ fontSize: '1.2rem', width: '50%' }} />
+                <Skeleton variant='text' sx={{ fontSize: '0.9rem', width: '35%' }} />
+              </Box>
+            </Box>
+            {/* Order details */}
+            <Skeleton variant='rectangular' width='100%' height={100} />
+            {/* Action buttons */}
+            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }} className='mt-2'>
+              <Skeleton variant='rounded' width={100} height={35} />
+              <Skeleton variant='rounded' width={120} height={35} />
+            </Box>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
+  </Box>
+)
 
 // Content component that handles the order fetching logic
 const StoreOrderContent = ({ userData, userId, isLoggedIn }) => {
   const [orderData, setOrderData] = useState([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function fetchOrders() {
-      if (!userId) return
+      if (!userId) {
+        setLoading(false)
+
+        return
+      }
+
+      setLoading(true)
 
       // Get user location from userData passed by PageController
       let userLatitude = null
@@ -73,20 +135,21 @@ const StoreOrderContent = ({ userData, userId, isLoggedIn }) => {
             }
 
             // Add debug information to console
-            console.log(`Order ${order.oid}:`, {
-              userLat: userLatitude,
-              userLng: userLongitude,
-              storeLat: order.latitude,
-              storeLng: order.longitude,
-              distance: distanceText,
-              reason: distanceReason || 'Distance calculated successfully'
-            })
+            // console.log(`Order ${order.oid}:`, {
+            //   userLat: userLatitude,
+            //   userLng: userLongitude,
+            //   storeLat: order.latitude,
+            //   storeLng: order.longitude,
+            //   distance: distanceText,
+            //   reason: distanceReason || 'Distance calculated successfully'
+            // })
 
             return {
               storeName: order.company_name || 'Store',
               vendorId: order.vendor_id,
-              rating: order.rating || 4.5,
-              reviewCount: '1k+', // Static since not in API
+              rating: order.rating || 'N/A',
+              ratingCount: order.rating_user || '0', // Fallback to '0' if not available
+              //reviewCount: '1k+', // Static since not in API
               distance: distanceReason ? `${distanceText} (${distanceReason})` : distanceText,
               deliveryInfo: order.is_online
                 ? `Open: ${order.shop_open_time || 'N/A'} - ${order.shop_close_time || 'N/A'}`
@@ -143,13 +206,22 @@ const StoreOrderContent = ({ userData, userId, isLoggedIn }) => {
         }
       } catch (error) {
         console.error('Error fetching orders:', error)
+      } finally {
+        setLoading(false)
       }
     }
 
     if (userId && isLoggedIn) {
       fetchOrders()
+    } else {
+      setLoading(false)
     }
   }, [userId, isLoggedIn, userData])
+
+  // Show loader while fetching orders
+  if (loading) {
+    return <OrdersLoader />
+  }
 
   return <OrderView orderData={orderData} />
 }

@@ -2,7 +2,29 @@ import React from 'react'
 
 import { Card, CardContent, Avatar, Typography, Box, IconButton } from '@mui/material'
 
+import VendorRating from '@/components/rating/VendorRating'
+
 export default function StoreCard({ store }) {
+  // Calculate time based on distance and 40 km/h speed
+  const calculateTravelTime = distance => {
+    if (!distance) return null
+
+    // Extract numeric value from distance string (e.g., "5.2 km" -> 5.2)
+    const distanceValue = parseFloat(distance.toString().replace(/[^\d.]/g, ''))
+
+    if (isNaN(distanceValue)) return null
+
+    // Calculate time in hours (distance in km / speed in km/h)
+    const timeInHours = distanceValue / 40
+
+    // Convert to minutes and round to 1 decimal place
+    const timeInMinutes = Math.round(timeInHours * 60 * 10) / 10
+
+    return timeInMinutes
+  }
+
+  const calculatedTime = calculateTravelTime(store.distance)
+
   return (
     <Card
       sx={{ width: '100%' }}
@@ -10,7 +32,7 @@ export default function StoreCard({ store }) {
     >
       <Box className='flex items-center gap-3'>
         <Avatar
-          src={store.logo && store.logo !== 'null' ? `asset${store.logo}` : `asset/shop.png`}
+          src={store.logo && store.logo !== 'null' ? `${store.logo}` : `asset/shop.png`}
           alt={store.name || 'Shop Logo'}
           className='w-12 h-12'
         />
@@ -36,15 +58,24 @@ export default function StoreCard({ store }) {
                 • {store.distance}
               </Typography>
             )}
-            {store.time && store.time !== 0 && (
+            {calculatedTime && calculatedTime > 0 && (
               <Typography variant='body2' className='text-green-600 font-medium'>
-                • {store.time} min
+                • {calculatedTime} min
               </Typography>
             )}
           </Box>
-          <Typography variant='body2' className='text-gray-400 dark:text-yellow-500'>
+          <VendorRating
+            vendorId={store.vendorId}
+            //userId={userId}
+            vendorName={store.storeName}
+            compact={true}
+            allowRating={false}
+            showIndividualRatings={true}
+            maxRatingsToShow={5}
+          />
+          {/* <Typography variant='body2' className='text-gray-400 dark:text-yellow-500'>
             {store.deliveryFee}
-          </Typography>
+          </Typography> */}
         </Box>
       </Box>
       {/* <IconButton>

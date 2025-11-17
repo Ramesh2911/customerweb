@@ -15,7 +15,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://translate.google.com https://translate.googleapis.com *.google.com *.googleapis.com; frame-src 'self' https://translate.google.com https://translate.googleapis.com *.google.com; connect-src 'self' https://translate.google.com https://translate.googleapis.com *.google.com *.googleapis.com; style-src 'self' 'unsafe-inline' https://translate.googleapis.com *.googleapis.com;"
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://translate.google.com https://translate.googleapis.com *.google.com *.googleapis.com; frame-src 'self' https://translate.google.com https://translate.googleapis.com *.google.com; connect-src 'self' https://translate.google.com https://translate.googleapis.com *.google.com *.googleapis.com https://api.jigsawstack.com; style-src 'self' 'unsafe-inline' https://translate.googleapis.com *.googleapis.com;"
           }
         ]
       }

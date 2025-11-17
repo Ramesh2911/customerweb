@@ -41,7 +41,9 @@ export async function POST(request) {
         u.company_name,
         u.latitude,
         u.longitude,
-        u.address
+        u.address,
+        u.rating,
+        u.rating_user
       FROM hr_product p
       JOIN hr_users u ON u.id = p.vendor_id
       WHERE p.product_sub_cat = ? 
@@ -81,6 +83,8 @@ export async function POST(request) {
           phone: row.phone,
           email: row.email,
           address: row.address,
+          rating: row.rating,
+          rating_user: row.rating_user,
           products: []
         })
         console.log(`Added new vendor: ${row.company_name} (ID: ${vendorId})`)

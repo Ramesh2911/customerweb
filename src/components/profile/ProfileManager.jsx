@@ -320,6 +320,23 @@ const ProfileManager = ({ userData, onProfileUpdate }) => {
       {/* Profile Information Section */}
       <Card>
         <CardContent>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+            <Button
+              variant='outlined'
+              onClick={() => setIsEditMode(!isEditMode)}
+              sx={{
+                borderColor: 'deligo.600',
+                color: 'deligo.600',
+                '&:hover': { borderColor: 'deligo.700', backgroundColor: 'deligo.50' },
+                minWidth: { xs: 'auto', sm: '120px' },
+                padding: { xs: '8px', sm: '8px 16px' }
+              }}
+              startIcon={<i className={`ri-${isEditMode ? 'close' : 'edit'}-line sm:text-2xl xs:text-xl`} />}
+            >
+              <Box sx={{ display: { xs: 'none', sm: 'inline' } }}>{isEditMode ? 'Cancel' : 'Edit Profile'}</Box>
+              <Box sx={{ display: { xs: 'inline', sm: 'none' } }}>{isEditMode ? 'Cancel' : 'Edit'}</Box>
+            </Button>
+          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
             <Box sx={{ position: 'relative', mr: 3 }}>
               <Avatar
@@ -370,21 +387,6 @@ const ProfileManager = ({ userData, onProfileUpdate }) => {
                 {profileData.userMobile || 'User Mobile'}
               </Typography>
             </Box>
-            <Button
-              variant='outlined'
-              onClick={() => setIsEditMode(!isEditMode)}
-              sx={{
-                borderColor: 'deligo.600',
-                color: 'deligo.600',
-                '&:hover': { borderColor: 'deligo.700', backgroundColor: 'deligo.50' },
-                minWidth: { xs: 'auto', sm: '120px' },
-                padding: { xs: '8px', sm: '8px 16px' }
-              }}
-              startIcon={<i className={`ri-${isEditMode ? 'close' : 'edit'}-line sm:text-2xl xs:text-xl`} />}
-            >
-              <Box sx={{ display: { xs: 'none', sm: 'inline' } }}>{isEditMode ? 'Cancel' : 'Edit Profile'}</Box>
-              <Box sx={{ display: { xs: 'inline', sm: 'none' } }}>{isEditMode ? 'Cancel' : 'Edit'}</Box>
-            </Button>
           </Box>
 
           {isEditMode && (

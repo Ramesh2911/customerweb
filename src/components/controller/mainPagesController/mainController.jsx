@@ -105,9 +105,9 @@ const HomePageController = ({ categoryId }) => {
                 return {
                   vendorId: item.id || 0,
                   title: item.company_name || item.shop_name || 'Not available',
-                  image: item.shop_banner || `/shop/grocery${(index % 6) + 1}.jpg`,
+                  image: item.shop_banner || `asset/shop/grocery${(index % 6) + 1}.jpg`,
                   rating: item.rating || 0,
-                  reviews: item.total_reviews || 0,
+                  reviews: item.rating_user || 0,
                   distance: distanceText,
                   distanceValue: distanceValue, // Add for sorting
                   time: item.delivery_time || 0,
@@ -129,7 +129,7 @@ const HomePageController = ({ categoryId }) => {
           opensAt: 'Now', // You can make this dynamic based on API data
           deliveryFee: item.delivery,
           rating: item.rating,
-          reviews: item.reviews,
+          reviews: item.rating_user,
           distance: item.distance,
           time: item.time
         }))

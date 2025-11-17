@@ -1,10 +1,8 @@
 import { NextResponse } from 'next/server'
 
-import { createConnection } from '@/configs/dbConnect'
+import { executeTransaction } from '@/configs/dbConnect'
 
 export async function POST(request) {
-  let db
-
   try {
     const body = await request.json()
 
@@ -20,56 +18,61 @@ export async function POST(request) {
       )
     }
 
-    db = await createConnection()
+    console.log('🔍 save-active-address: Starting address save for user:', user_id)
 
-    // Insert address
-    const [result] = await db.query(
-      `INSERT INTO hr_addresses 
-        (user_id, type, you_are_here, full_name, mobile, postal_code, country_code, 
-         lat, lng, house, created_time)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [
-        user_id,
-        type,
-        you_are_here || null,
-        full_name || null,
-        mobile || null,
-        postal_code || null,
-        country_code || null,
-        lat,
-        lng,
-        address_line || null
-      ]
-    )
+    // Use transaction to ensure atomicity
+    const queries = [
+      {
+        query: `INSERT INTO hr_addresses 
+          (user_id, type, you_are_here, full_name, mobile, postal_code, country_code, 
+           lat, lng, house, created_time)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        params: [
+          user_id,
+          type,
+          you_are_here || null,
+          full_name || null,
+          mobile || null,
+          postal_code || '0',
+          country_code || null,
+          lat,
+          lng,
+          address_line || null
+        ]
+      },
+      {
+        query: `UPDATE hr_addresses SET is_active = 0 WHERE user_id = ?`,
+        params: [user_id]
+      }
+    ]
 
-    // Deactivate all addresses for this user
-    await db.query(`UPDATE hr_addresses SET is_active = 0 WHERE user_id = ?`, [user_id])
+    console.log('🔍 save-active-address: Executing transaction...')
 
-    // Activate the newly saved address
-    await db.query(`UPDATE hr_addresses SET is_active = 1 WHERE id = ?`, [result.insertId])
+    const results = await executeTransaction(queries)
+    const insertResult = results[0]
+
+    // Activate the newly saved address (separate query after getting insertId)
+    const activateQuery = {
+      query: `UPDATE hr_addresses SET is_active = 1 WHERE id = ?`,
+      params: [insertResult.insertId]
+    }
+
+    await executeTransaction([activateQuery])
+
+    console.log('🔍 save-active-address: Address saved and activated with ID:', insertResult.insertId)
 
     return NextResponse.json(
       {
         message: 'Address saved and activated successfully',
         success: true,
-        address_id: result.insertId
+        address_id: insertResult.insertId
       },
       { status: 200 }
     )
   } catch (error) {
-    console.error('Error saving address:', error)
+    console.error('🚨 save-active-address: Error saving address:', error)
+    console.error('🚨 save-active-address: Error stack:', error.stack)
 
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
-}
-
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    }
-  })
 }

@@ -4,7 +4,43 @@ import React, { useState } from 'react'
 
 import { Card, CardContent, CardMedia, Typography, Button, Box, Snackbar, Alert } from '@mui/material'
 
-const ProductCardList = ({ product, onAddToCart, renderStars, onProductClick }) => {
+// ...existing code...
+// Helper function to render star ratings
+const renderStars = (rating, reviews) => {
+  const stars = []
+  const fullStars = Math.floor(rating)
+  const hasHalfStar = rating % 1 !== 0
+
+  // Add full stars
+  for (let i = 0; i < fullStars; i++) {
+    stars.push(<i key={`full-${i}`} className='ri-star-fill text-yellow-400' style={{ fontSize: '16px' }} />)
+  }
+
+  // Add half star if needed
+  if (hasHalfStar) {
+    stars.push(<i key='half' className='ri-star-half-fill text-yellow-400' style={{ fontSize: '16px' }} />)
+  }
+
+  // Add empty stars to make 5 total
+  const emptyStars = 5 - Math.ceil(rating)
+
+  for (let i = 0; i < emptyStars; i++) {
+    stars.push(<i key={`empty-${i}`} className='ri-star-line text-gray-300' style={{ fontSize: '16px' }} />)
+  }
+
+  return (
+    <Box className='flex items-center gap-1'>
+      {stars}
+      {reviews && (
+        <Typography variant='caption' color='text.secondary' className='ml-1'>
+          ({reviews})
+        </Typography>
+      )}
+    </Box>
+  )
+}
+
+const ProductCardList = ({ product, onAddToCart, onProductClick }) => {
   // Snackbar state for notifications
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' })
 
@@ -75,7 +111,7 @@ const ProductCardList = ({ product, onAddToCart, renderStars, onProductClick }) 
                   {product.name}
                 </Typography>
 
-                {product.rating && <Box className='mb-2'>{renderStars(product.rating, product.reviewCount)}</Box>}
+                <Box className='mb-2'>{product.rating && renderStars(product.rating, product.reviews)} Ratings</Box>
 
                 <Typography variant='body2' color='text.secondary' className='mb-3'>
                   {product.description}

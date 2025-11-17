@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 
 import { useRouter } from 'next/navigation'
 
-import { Box, Button, IconButton, InputAdornment, TextField, useMediaQuery, Slide, Fade } from '@mui/material'
+import { Box, Button, IconButton, InputAdornment, TextField, useMediaQuery, Slide, Fade, useTheme } from '@mui/material'
 import { styled } from '@mui/material/styles'
 
 const SearchContainer = styled(Box)(({ theme }) => ({
@@ -24,18 +24,19 @@ const SearchButton = styled(Button)(({ theme }) => ({
 const StyledTextField = styled(TextField)(({ theme }) => ({
   '& .MuiOutlinedInput-root': {
     borderRadius: 8,
-    backgroundColor: '#f9f9f9',
+    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#f9f9f9',
     transition: 'all 0.3s ease',
     '&:hover': {
-      backgroundColor: '#f0f0f0'
+      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#f0f0f0'
     },
     '&.Mui-focused': {
-      backgroundColor: '#fff',
-      boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
+      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#fff',
+      boxShadow: `0 0 0 2px ${theme.palette.mode === 'dark' ? 'rgba(144, 202, 249, 0.3)' : 'rgba(25, 118, 210, 0.2)'}`
     }
   },
   '& .MuiOutlinedInput-input': {
-    padding: '10px 14px'
+    padding: '10px 14px',
+    color: theme.palette.text.primary
   }
 }))
 
@@ -44,6 +45,7 @@ const SearchComponent = () => {
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
   const router = useRouter()
+  const theme = useTheme()
   const isMobile = useMediaQuery('(max-width:600px)')
 
   useEffect(() => {
@@ -89,7 +91,10 @@ const SearchComponent = () => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position='start'>
-                  <i className='ri-search-line' style={{ color: isFocused ? '#1976d2' : '#777' }} />
+                  <i
+                    className='ri-search-line'
+                    style={{ color: isFocused ? theme.palette.primary.main : theme.palette.text.secondary }}
+                  />
                 </InputAdornment>
               ),
               sx: { pr: 1 }
@@ -121,9 +126,11 @@ const SearchComponent = () => {
               onClick={() => setShowMobileSearch(true)}
               color='primary'
               sx={{
-                //backgroundColor: 'primary.main',
                 color: 'primary.main',
-                '&:hover': { backgroundColor: 'primary.dark' }
+                '&:hover': {
+                  backgroundColor:
+                    theme.palette.mode === 'dark' ? 'rgba(144, 202, 249, 0.1)' : 'rgba(25, 118, 210, 0.1)'
+                }
               }}
             >
               <i className='ri-search-line' />
@@ -138,11 +145,13 @@ const SearchComponent = () => {
                   alignItems: 'center',
                   gap: 1,
                   width: '300px',
-                  backgroundColor: 'white',
+                  backgroundColor: theme.palette.background.paper,
                   borderRadius: 5,
                   py: 0.5,
                   px: 1,
-                  boxShadow: 2,
+                  boxShadow:
+                    theme.palette.mode === 'dark' ? '0 4px 20px rgba(0,0,0,0.5)' : '0 4px 20px rgba(0,0,0,0.1)',
+                  border: theme.palette.mode === 'dark' ? `1px solid ${theme.palette.divider}` : 'none',
                   marginLeft: '-30px'
                 }}
               >

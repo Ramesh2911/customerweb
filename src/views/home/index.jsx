@@ -17,6 +17,10 @@ import ShopCard from '@/components/card-statistics/cardTwo'
 import ShopCardSlider from '@/components/card-statistics/shopCardSlider'
 
 const DashboardAnalytics = ({ categoryList, groceryList, resturantList }) => {
+  // console.log('DashboardAnalytics - Categories:', categoryList)
+  // console.log('DashboardAnalytics - Grocery Shops:', groceryList)
+  // console.log('DashboardAnalytics - Restaurants:', resturantList)
+
   const isMobile = useMediaQuery('(max-width:600px)')
 
   return (

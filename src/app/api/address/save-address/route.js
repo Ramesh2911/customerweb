@@ -34,7 +34,7 @@ export async function POST(request) {
         you_are_here || null,
         full_name || null,
         mobile || null,
-        postal_code || null,
+        postal_code || '0', // Default to '0' if postal_code is null/empty
         country_code || null,
         lat,
         lng,

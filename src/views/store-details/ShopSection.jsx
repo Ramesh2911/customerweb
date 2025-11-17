@@ -25,6 +25,7 @@ import ProductDetailsModal from '@/components/card-statistics/ProductDetailsModa
 
 // Hook Imports
 import { useCart } from '@/hooks/useCart'
+import VendorRating from '@/components/rating/VendorRating'
 
 export default function ShopSection({ vendorId, vendorName, vendorSlug, productDetails }) {
   console.log('ShopSection received product details:', productDetails)
@@ -294,7 +295,7 @@ export default function ShopSection({ vendorId, vendorName, vendorSlug, productD
               >
                 {category.name}
                 {category.id !== 'all' && productsData[category.name] && (
-                  <span className='text-deligo-600 dark:text-gray-200 ml-2'>
+                  <span className='text-deligo-950 dark:text-gray-200 ml-2'>
                     ({productsData[category.name].length})
                   </span>
                 )}
@@ -359,13 +360,27 @@ export default function ShopSection({ vendorId, vendorName, vendorSlug, productD
       <Box className='hidden md:block border-r border-gray-200 dark:border-gray-500'>{SidebarContent}</Box>
 
       {/* Main Content */}
-      <Box className='flex-1 p-4 md:p-6 space-y-4 md:space-y-6'>
+      <Box className='flex-1 py-4 md:p-6 space-y-4 md:space-y-6'>
         {/* Header */}
-        <Box className='flex flex-col md:flex-row justify-between items-start md:items-center gap-4'>
+        <Box>
           <Box>
             <Typography variant='h4' fontWeight={600} className='mb-2 text-xl md:text-3xl'>
               {vendorName || 'Shop Products'}
             </Typography>
+
+            <Box sx={{ width: '100%', mb: 1, maxWidth: 600 }}>
+              <VendorRating
+                vendorId={vendorId}
+                //userId={userId}
+                vendorName={vendorName}
+                compact={false}
+                allowRating={false}
+                showIndividualRatings={false}
+                maxRatingsToShow={5}
+              />
+            </Box>
+          </Box>
+          <Box className='flex flex-col md:flex-row justify-between items-start md:items-center gap-3'>
             <Typography variant='body1' color='text.secondary' className='text-sm md:text-base'>
               {!hasProductData ? (
                 'No products available'
@@ -377,15 +392,22 @@ export default function ShopSection({ vendorId, vendorName, vendorSlug, productD
                 </>
               )}
             </Typography>
+
+            <ToggleButtonGroup
+              value={view}
+              exclusive
+              onChange={handleViewChange}
+              size='small'
+              className='hidden md:flex'
+            >
+              <ToggleButton value='grid'>
+                <i className='ri-layout-grid-fill' />
+              </ToggleButton>
+              <ToggleButton value='list'>
+                <i className='ri-list-check' />
+              </ToggleButton>
+            </ToggleButtonGroup>
           </Box>
-          <ToggleButtonGroup value={view} exclusive onChange={handleViewChange} size='small' className='hidden md:flex'>
-            <ToggleButton value='grid'>
-              <i className='ri-layout-grid-fill' />
-            </ToggleButton>
-            <ToggleButton value='list'>
-              <i className='ri-list-check' />
-            </ToggleButton>
-          </ToggleButtonGroup>
         </Box>
 
         <Paper className='p-3 md:p-4 shadow-lg rounded-lg m-0'>
@@ -479,6 +501,17 @@ export default function ShopSection({ vendorId, vendorName, vendorSlug, productD
             </>
           )}
         </Paper>
+
+        <Divider sx={{ my: 4 }} />
+        <VendorRating
+          vendorId={vendorId}
+          //userId={userId}
+          vendorName={vendorName}
+          compact={false}
+          allowRating={false}
+          showIndividualRatings={true}
+          maxRatingsToShow={10}
+        />
       </Box>
 
       {/* Snackbar */}

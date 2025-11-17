@@ -16,7 +16,7 @@ import {
   Typography
 } from '@mui/material'
 
-import AddressManager from '@/components/address/AddressFetcher'
+import AddressManager from '@/components/address/AddressFetcherGuest'
 
 /**
  * Address Selection Button Component

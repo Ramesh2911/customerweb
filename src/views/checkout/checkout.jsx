@@ -25,7 +25,7 @@ import {
 
 import { getDistanceInfo } from '@/utils/distanceCalculator'
 import { useCart } from '@/hooks/useCart'
-import AddressManager from '@/components/address/AddressManager'
+import AddressManager from '@/components/address/AddressManagerUser'
 
 const CheckoutPage = ({
   userData,
@@ -211,13 +211,36 @@ const CheckoutPage = ({
         return
       }
 
+      // Calculate totals from products
+      const calculatedSubtotal = productDetails.reduce((total, product) => {
+        const unitPrice = parseFloat(product.price || product.unit_price || 0)
+        const quantity = parseInt(product.quantity || product.qty || 1)
+        const discount = parseFloat(product.discount || 0)
+
+        return total + (unitPrice * quantity - discount)
+      }, 0)
+
+      const deliveryFee = checkoutSummary?.delivery || vendorData?.deliveryFee || 2.5
+      const calculatedTotal = calculatedSubtotal + deliveryFee
+
+      console.log('Calculated order totals:', {
+        calculatedSubtotal,
+        deliveryFee,
+        calculatedTotal,
+        checkoutSummaryValues: {
+          subtotal: checkoutSummary?.subtotal,
+          total: checkoutSummary?.total,
+          delivery: checkoutSummary?.delivery
+        }
+      })
+
       // Prepare order data
       const orderData = {
         userID: userData?.userID,
         paymentMethod,
-        subtotal: checkoutSummary?.subtotal || 0,
-        total: checkoutSummary?.total || 0,
-        deliveryFee: checkoutSummary?.delivery || vendorData?.deliveryFee || 0,
+        subtotal: calculatedSubtotal, // Use calculated value instead of potentially 0 checkoutSummary
+        total: calculatedTotal, // Use calculated value instead of potentially 0 checkoutSummary
+        deliveryFee: deliveryFee,
         discount: 0,
         notes: orderInfo.additionalInfo || '',
 
@@ -227,6 +250,7 @@ const CheckoutPage = ({
         // Customer information
         customerName: selectedAddressData.name || userData?.userFullname,
         customerMobile: selectedAddressData.phone || userData?.userMobile,
+        customerEmail: userData?.userEmail || '', // Add customer email for Stripe pre-fill
 
         // Products with proper mapping
         products: productDetails.map(product => {
@@ -267,28 +291,79 @@ const CheckoutPage = ({
         }))
       })
 
-      // Call the place order API
-      const response = await axios.post('/api/order/place-order', {
-        orderDetails: orderData
-      })
+      // **PAYMENT METHOD HANDLING**
+      if (paymentMethod === 'card') {
+        // STRIPE PAYMENT INTEGRATION
+        console.log('Processing Stripe payment...')
 
-      console.log('Order placement response:', response.data)
+        try {
+          // Create Stripe checkout session
+          const stripeResponse = await axios.post('/api/checkout/create-session', {
+            orderDetails: orderData
+          })
 
-      if (response.data.status === 200) {
-        showSnackbar('Order placed successfully!', 'success')
+          console.log('Stripe session response:', stripeResponse.data)
 
-        // Update cart count in navbar after successful checkout
-        updateCartCount()
+          if (stripeResponse.data.status === 200 && stripeResponse.data.sessionUrl) {
+            console.log('Stripe session created successfully, redirecting to:', stripeResponse.data.sessionUrl)
 
-        // Close the checkout modal/dialog
-        if (onClose) {
-          onClose()
+            // Store complete order data in localStorage with session ID as key
+            const sessionId = stripeResponse.data.sessionId
+            const orderStorageKey = `order_${sessionId}`
+
+            localStorage.setItem(orderStorageKey, JSON.stringify(orderData))
+            localStorage.setItem('currentStripeSessionId', sessionId)
+
+            console.log('Order data stored in localStorage with key:', orderStorageKey)
+
+            // Redirect to Stripe Checkout
+            window.location.href = stripeResponse.data.sessionUrl
+
+            return // Don't continue with regular order placement
+          } else {
+            throw new Error(stripeResponse.data.message || 'Failed to create Stripe session')
+          }
+        } catch (stripeError) {
+          console.error('Stripe payment error:', stripeError)
+          showSnackbar('Payment processing failed. Please try again.', 'error')
+          setLoading(false)
+
+          return
         }
-
-        // Redirect to home page
-        router.push('/')
       } else {
-        showSnackbar(response.data.message || 'Failed to place order', 'error')
+        // NON-STRIPE PAYMENT METHODS (commented out as requested)
+        console.log('Non-Stripe payment method selected:', paymentMethod)
+        showSnackbar('Only card payments are currently supported', 'warning')
+        setLoading(false)
+
+        return
+
+        /* 
+        // ORIGINAL ORDER PLACEMENT FOR NON-STRIPE PAYMENTS
+        // Call the place order API
+        const response = await axios.post('/api/order/place-order', {
+          orderDetails: orderData
+        })
+
+        console.log('Order placement response:', response.data)
+
+        if (response.data.status === 200) {
+          showSnackbar('Order placed successfully!', 'success')
+
+          // Update cart count in navbar after successful checkout
+          updateCartCount()
+
+          // Close the checkout modal/dialog
+          if (onClose) {
+            onClose()
+          }
+
+          // Redirect to home page
+          router.push('/')
+        } else {
+          showSnackbar(response.data.message || 'Failed to place order', 'error')
+        }
+        */
       }
     } catch (error) {
       console.error('Error placing order:', error)
@@ -538,7 +613,7 @@ const CheckoutPage = ({
                   // Use checkout summary if available, otherwise use calculated values
                   const subtotal = checkoutSummary?.subtotal || calculatedSubtotal
                   const deliveryFee = checkoutSummary?.delivery || vendorData?.deliveryFee || 2.5
-                  const total = checkoutSummary?.total || subtotal + deliveryFee
+                  const total = subtotal + deliveryFee
 
                   console.log('Order Summary Calculation:', {
                     calculatedSubtotal,
@@ -586,7 +661,7 @@ const CheckoutPage = ({
                       </Box>
                     }
                   />
-                  <FormControlLabel
+                  {/* <FormControlLabel
                     value='paypal'
                     control={<Radio />}
                     label={
@@ -615,7 +690,7 @@ const CheckoutPage = ({
                         Digital Wallet
                       </Box>
                     }
-                  />
+                  /> */}
                 </RadioGroup>
               </Box>
 

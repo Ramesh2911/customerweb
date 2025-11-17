@@ -8,9 +8,16 @@ export const segmentConfig = {
 
 export async function POST(request) {
   try {
-    const { orderDetails } = await request.json()
+    const { orderDetails, isStripeOrder, stripeSessionId } = await request.json()
 
     console.log('Received order details:', JSON.stringify(orderDetails, null, 2))
+
+    if (isStripeOrder) {
+      console.log('🔵 Processing STRIPE ORDER from webhook')
+      console.log('Stripe Session ID:', stripeSessionId)
+    } else {
+      console.log('🟢 Processing REGULAR ORDER')
+    }
 
     if (!orderDetails || !Array.isArray(orderDetails.products) || orderDetails.products.length === 0) {
       return new Response(JSON.stringify({ status: 400, message: 'Invalid order data.' }), { status: 400 })
@@ -125,25 +132,33 @@ export async function POST(request) {
     // Use totalProductPrice for product_amount in hr_order
     const orderInsertQuery = `
       INSERT INTO hr_order 
-      (user_id, vendor_id, product_amount, discount, tax_amount, total_amount, payment_method, full_name, mobile, shipping_address, billing_address, shipped_at, paid_at, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (user_id, vendor_id, product_amount, delivery_amount, discount, tax_amount, total_amount, payment_method, full_name, mobile, shipping_address, billing_address, shipped_at, paid_at, notes, currency, payment_status, stripe_payment_id, stripe_customer_id, stripe_payment_method, delivery_accept_latitude, delivery_accept_longitude)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
 
     const orderValues = [
       userID,
       vendor_id,
-      subtotal,
+      subtotal, // product_amount
+      deliveryFee, // delivery_amount
       discount,
-      taxAmount,
-      total, // Include delivery fee in total
-      paymentMethod,
+      taxAmount, // tax_amount
+      total, // total_amount (includes delivery fee)
+      0, // payment_method (send 0 instead of card)
       full_name,
       mobile,
       shipping_address,
       billing_address,
-      '', // shipped_at
+      shipping_address, // shipped_at should be same as shipping_address
       new Date(), // paid_at
-      notes
+      notes,
+      orderDetails.currency || 'EUR', // currency
+      orderDetails.paymentStatus || (orderDetails.stripePaymentId ? 'completed' : 'pending'), // payment_status
+      orderDetails.stripePaymentId || null, // stripe_payment_id
+      orderDetails.stripeCustomerId || null, // stripe_customer_id
+      orderDetails.stripePaymentMethod || paymentMethod, // stripe_payment_method
+      0.0, // delivery_accept_latitude
+      0.0 // delivery_accept_longitude
     ]
 
     const [orderResult] = await db.execute(orderInsertQuery, orderValues)

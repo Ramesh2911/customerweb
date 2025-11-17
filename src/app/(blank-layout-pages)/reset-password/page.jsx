@@ -37,6 +37,13 @@ export default function ResetPasswordPage() {
   const [alertMsg, setAlertMsg] = useState(null)
   const [isPasswordShown, setIsPasswordShown] = useState(false)
   const [isConfirmPasswordShown, setIsConfirmPasswordShown] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    if (!token) {
+      setError('Invalid or missing reset token. Please request a new password reset.')
+    }
+  }, [token])
 
   const handleClickShowPassword = () => setIsPasswordShown(show => !show)
   const handleClickShowConfirmPassword = () => setIsConfirmPasswordShown(show => !show)
@@ -44,25 +51,51 @@ export default function ResetPasswordPage() {
   const handleSubmit = async e => {
     e.preventDefault()
 
-    if (password !== confirmPassword) {
-      setError("Passwords don't match")
+    // Clear previous messages
+    setError('')
+    setSuccess('')
+    setIsLoading(true)
+
+    if (!token) {
+      setError('Invalid or missing reset token. Please request a new password reset.')
+      setIsLoading(false)
 
       return
     }
 
-    const res = await fetch('/api/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, password })
-    })
+    if (password !== confirmPassword) {
+      setError("Passwords don't match")
+      setIsLoading(false)
 
-    const data = await res.json()
+      return
+    }
 
-    if (data.success) {
-      setSuccess('Password reset successfully! Redirecting to login...')
-      setTimeout(() => router.push('/login'), 2000)
-    } else {
-      setError(data.error || 'Something went wrong')
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters long')
+      setIsLoading(false)
+
+      return
+    }
+
+    try {
+      const res = await fetch('/api/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, password })
+      })
+
+      const data = await res.json()
+
+      if (data.success) {
+        setSuccess('Password reset successfully! Redirecting to login...')
+        setTimeout(() => router.push('/login'), 2000)
+      } else {
+        setError(data.error || 'Something went wrong')
+      }
+    } catch (err) {
+      setError('Network error. Please try again.')
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -77,6 +110,18 @@ export default function ResetPasswordPage() {
 
         {alertMsg && <Box className='py-4 text-white font-bold'>{alertMsg}</Box>}
         <CardContent>
+          {error && (
+            <Alert severity='error' className='mb-4'>
+              {/* <AlertTitle>Error</AlertTitle> */}
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert severity='success' className='mb-4'>
+              <AlertTitle>Success</AlertTitle>
+              {success}
+            </Alert>
+          )}
           <form autoComplete='off' onSubmit={handleSubmit} className='flex flex-col gap-5'>
             <TextField
               fullWidth
@@ -131,8 +176,14 @@ export default function ResetPasswordPage() {
               placeholder='Enter Your Confirm Password'
             />
 
-            <Button fullWidth variant='contained' type='submit' className='bg-gradient-to-tr from-pink-900 to-primary'>
-              Reset Password
+            <Button
+              fullWidth
+              variant='contained'
+              type='submit'
+              disabled={isLoading || !token || !password || !confirmPassword}
+              className='bg-gradient-to-tr from-pink-900 to-primary'
+            >
+              {isLoading ? 'Resetting Password...' : 'Reset Password'}
             </Button>
           </form>
         </CardContent>
